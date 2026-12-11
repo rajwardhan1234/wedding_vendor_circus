@@ -1,0 +1,42 @@
+WEDDING VENDOR CIRCUS - ARCHITECTURE GUIDE (SIMPLIFIED NAMES)
+================================================================
+
+1. INPUT & CHANNEL
+------------------
+- Family Members: Rajeev, Anju, Brother, Neha (anyone sending updates or asking questions).
+- Channel Interface (WhatsApp / Telegram): Plug-in slot that connects WhatsApp or Telegram to the system and sends replies back.
+- Chat: Receives raw messages (Hinglish text, voice note transcripts, UPI screenshots).
+- Scheduler: Runs automatically (e.g., morning digest, hold expiry reminders) to trigger Obs without waiting for a chat message.
+
+2. INTAKE & ROUTING (LEGISLATURE)
+---------------------------------
+- Parser: Turns messy Hinglish messages, voice notes, and screenshots into structured data (who, vendor, amount, date, headcount).
+- Router: Checks if the message is a simple question ("Where do we stand?") or an update.
+  * Question -> goes straight to The Speaker (fast path).
+  * Update -> goes to Claim & Evidence.
+- Claim & Evidence: Saves *who* said *what*, *when*, and *with what proof* (screenshot/message) before changing any official record. Prevents one message from blindly overwriting another.
+- Legislature (Priority Manager + Info Manager):
+  * Priority Manager: Decides urgency (e.g., expiring hotel hold = High, general note = Low).
+  * Info Manager: Organizes vendor details, quotes, dates, and payments.
+
+3. STORAGE (DATABASES)
+----------------------
+- Activity Ledger: Append-only history log of every quote change, payment, and approval. Nothing is ever erased.
+- Vendor & Priority DB: Current state of all 12 vendors (quotes, dates, status, priority), built from the Activity Ledger.
+- Payment Data DB: Current state of all advances, balances, and who paid what, built from the Activity Ledger.
+- Conflict Data DB: Stores all detected clashes, mismatches, and double-payment warnings.
+
+4. CHECKERS & JUDGEMENT (OBS + JUDICIARY)
+-----------------------------------------
+- Obs (Observer): Runs 4 deterministic code checks on the data:
+  1. Payment Check: Flags possible double payments or unconfirmed advances.
+  2. Headcount Check: Flags guest-list vs. vendor-quote mismatches (e.g., 420 vs. 300).
+  3. Schedule Check: Flags timing clashes (e.g., Muhurat at 11:42 pm vs. lights till 11 pm).
+  4. Deadline Check: Flags expiring holds (hotel rooms on 15th) and unanswered threads.
+- Judiciary (Hybrid: Rules + LLM): Reviews Obs findings + fuzzy/verbal notes (e.g., "rate baad mein dekh lenge"), decides if action is needed, and frames polite, non-accusatory questions for the family.
+
+5. APPROVAL, ACTION & OUTPUT
+----------------------------
+- HITL (Human-in-the-Loop): Mandatory pause before any payment is marked done or any message is sent to a vendor. Nothing happens without family approval.
+- Executor: Runs approved actions—logs confirmed payments to the Activity Ledger or sends approved Hinglish follow-up messages via the Channel Interface.
+- The Speaker: Combines data from Vendor DB, Payment DB, Judiciary, and Executor into one clear, honest reply for the family.
