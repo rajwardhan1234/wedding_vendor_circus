@@ -1,21 +1,20 @@
-# Problem 40: The Wedding Vendor Circus
+# Problem 40: The Wedding Vendor Circus (`eve` Agent)
 
-An **eve** agent that keeps an Indian family's wedding vendors, quotes, advances, and dates straight—so nothing is paid twice or forgotten.
+An **`eve.dev`** (TypeScript + Markdown) agent backed by **PostgreSQL** and **Ollama (`qwen3:1.7b` / `qwen3:4b`)** that keeps an Indian family's wedding vendors, quotes, advances, and dates straight—so nothing is paid twice or forgotten.
 
 ## What It Does
-- **Intake & Routing (`intake.py`):** Classifies incoming Hinglish/English messages as a **Question** (fast-path to `The Speaker`) or an **Update** (`Legislature` $\rightarrow$ `Obs` $\rightarrow$ `The Speaker`).
-- **Claim & Evidence + Immutable Ledger (`legislature.py`, `schema.sql`):** Records *who* said *what* with `idempotency_key` deduplication and appends every quote/payment/priority change to `activity_ledger`.
-- **Deterministic Risk Engine (`obs.py`):** Pure-code/SQL checkers for **double payments**, **headcount mismatches**, **schedule clashes**, and **expiring deadlines/unwritten quotes**.
-- **Hybrid Judgement & HITL (`judiciary.py`, `hitl.py`, `executor.py`):** Evaluates conflicts with `qwen3:1.7b`, frames polite non-accusatory questions, and **blocks** any payment confirmation or vendor message until a family member approves.
-- **Unified Status (`speaker.py`):** Answers *"Where do we stand?"* in seconds.
-- **Proactive Digest (`scheduler.py`) & Channel Slot (`channel.py`):** Morning digest trigger and WhatsApp/Telegram webhook adapter.
+- **3-Stage Claim Pipeline (`tools/recordClaimAndLedger.ts`):** Contextual Extraction (`entity`, `attribute`, `value`, `unit`, `source`, `claimTime`, `condition`) $\rightarrow$ deterministic Claim Validation $\rightarrow$ `claims` + immutable `activity_ledger` with `idempotency_key` deduplication.
+- **Event-Based Conflict Manager (`tools/upsertEventAndCheckClash.ts`):** Automatically detects and surfaces overlapping event timings the moment an event is added or updated.
+- **Deterministic Risk Engine (`tools/runObsCheckers.ts`):** Pure-SQL checkers for double payments and expiring deadlines.
+- **On-Demand Suggestion Manager (`tools/suggestConflictResolutions.ts`):** Runs *only when asked* to propose practical resolution options for open conflicts.
+- **Human-in-the-Loop (`tools/executeApprovedAction.ts`):** Requires explicit family approval before confirming payments or sending vendor messages.
+- **Unified Status (`tools/getStatusSnapshot.ts`):** Answers *"Where do we stand?"* in seconds.
+- **Proactive Schedule (`schedules/daily-digest.md`):** Daily 8:00 AM digest of expiring holds and urgent clashes.
 
 ## `eve` Features Used & Why
-- **Tools:** `Legislature` tool-calling (`record_claim_and_ledger`, `upsert_vendor_quote`, `set_vendor_priority`, `create_deadline`) and `Obs` deterministic SQL checkers.
-- **Human-in-the-Loop (HITL):** Mandatory approval gate (`hitl.py` + `approvals` table) before `Executor` logs confirmed payments or sends Hinglish vendor messages.
-- **Schedules:** `scheduler.py` for daily morning digests and expiring hold nudges.
-- **Subagents / Modular Roles:** Separate `Legislature`, `Obs`, `Judiciary`, `Executor`, and `The Speaker` modules.
-- **Observability & Evals:** `observability.py` (`@trace_step` JSON logs) and `evals.py` (deterministic conflict & idempotency tests).
+- **Instructions (`instructions.md`):** Enforces the 3-stage claim pipeline, Hinglish tone, non-accusatory conflict framing, and HITL safety.
+- **Tools (`tools/*.ts`):** 7 focused TypeScript tools with `zod` schemas connected to PostgreSQL.
+- **Schedules (`schedules/daily-digest.md`):** Automated morning digest & hold-expiry nudges.
 
 ## Environment Variables (Names Only)
 - `DATABASE_URL`
@@ -23,14 +22,13 @@ An **eve** agent that keeps an Indian family's wedding vendors, quotes, advances
 - `OLLAMA_MODEL`
 
 ## How to Run
-1. Install dependencies: `pip install psycopg2-binary requests`
-2. Start Ollama with `qwen3:1.7b`: `ollama pull qwen3:1.7b`
-3. Apply `schema.sql` and `seed.sql` to your PostgreSQL database.
-4. Run evals: `python evals.py`
-5. Test status summary: `python -c "from speaker import speak_status; print(speak_status('11111111-1111-1111-1111-111111111111'))"`
+1. Install dependencies: `npm install`
+2. Apply `schema.sql` and `seed.sql` to your PostgreSQL database.
+3. Verify `eve` discovery: `npx eve info`
+4. Start the `eve` dev server: `npm run dev`
 
 ## Example Conversations
 1. **Rajeev:** *"Where do we stand?"*
-   **Agent:** Summarizes confirmed vs. pending vendors, flags the ₹25,000 Gulmohar Decor double-payment alert, Shutterbug Studio's overdue sangeet reply, and Hotel Kesar Inn's expiring room hold.
-2. **Rajeev:** *"Annapurna Caterers revised quote to 1250 per plate for 420 guests"*
-   **Agent:** Records the claim, updates `vendor_quotes`, appends `QUOTE_REVISED` to `activity_ledger`, re-runs `Obs`, and summarizes the updated status.
+   **Agent:** Calls `getStatusSnapshot` and summarizes confirmed vs. pending vendors, the ₹25,000 Gulmohar Decor double-payment alert, Shutterbug Studio's overdue sangeet reply, and Hotel Kesar Inn's expiring room hold.
+2. **Brother:** *"Maine Royal Decorators ko ₹15,000 UPI kar diye."* (followed by forwarding the same receipt)
+   **Agent:** Calls `recordClaimAndLedger`—stores the first claim as `unverified`, deduplicates the second via `idempotency_key`, and never marks the payment confirmed without proof.

@@ -1,37 +1,36 @@
 # Architecture Explanation — Problem 40: The Wedding Vendor Circus
 
-This document explains the **design decisions, trade-offs, and module responsibilities** behind the system.
+This document explains the **design decisions, trade-offs, and `eve.dev` module responsibilities**.
 
 ---
 
 ## 1. Core Design Principles
 
-1. **A Conversation Is Evidence, Not Truth (`Claim & Evidence Layer`)**
-   * Multiple family members (Rajeev, Anju, Brother, Neha) message vendors in parallel.
-   * Instead of letting one WhatsApp message silently overwrite another, `Legislature` records every extracted fact as a `claim` with `idempotency_key` deduplication, `confidence`, and `status` (`unverified` | `verified` | `disputed`).
-2. **Never Erase History (`Activity Ledger`)**
-   * Vendor quotes change multiple times (e.g., ₹50k $\rightarrow$ ₹60k $\rightarrow$ ₹55k).
-   * `activity_ledger` is an append-only event log (`CLAIM_RECORDED`, `QUOTE_REVISED`, `PRIORITY_UPDATED`, `DEADLINE_CREATED`, `EXECUTED_*`). `vendor_quotes` and `payments` represent the derived current state.
-3. **LLM for Understanding, Deterministic Code for Math & Rules (`Obs` vs. `Judiciary`)**
-   * `qwen3:1.7b` handles messy Hinglish parsing (`intake.py`, `legislature.py`), judgement (`judiciary.py`), and natural summaries (`speaker.py`).
-   * `obs.py` uses **zero LLM calls**—pure SQL and Python—to catch double payments, headcount mismatches, schedule clashes, and expiring holds with 100% repeatability.
-4. **Money & Vendor Decisions Belong to the Family (`HITL` + `Executor`)**
-   * `executor.py` enforces a hard check: if an approval row's status is not `'approved'`, execution is **blocked**.
+1. **3-Stage Claim Pipeline (`Contextual Extraction -> Claim Validation -> Claim & Evidence`):**
+   * Raw Hinglish WhatsApp messages are extracted into `entity`, `entityType`, `attribute`, `value`, `unit`, `source`, `claimTime`, and `condition`.
+   * `recordClaimAndLedger.ts` deterministically validates entity-attribute compatibility and missing context, preserving valid claims as `unverified` and flagging incompatible ones as `ambiguous`—with `idempotency_key` deduplication.
+2. **Never Erase History (`Activity Ledger`):**
+   * `activity_ledger` is an append-only event log (`CLAIM_VALIDATED`, `QUOTE_REVISED`, `EXECUTED_*`). `vendor_quotes` and `payments` represent the derived current state.
+3. **Proactive vs. On-Demand Conflict Handling:**
+   * **Event-Based Conflict Manager (`upsertEventAndCheckClash.ts`):** Runs automatically whenever an event is added or its timing changes, surfacing overlaps immediately.
+   * **Deterministic Obs (`runObsCheckers.ts`):** Pure SQL checks for double payments and expiring deadlines.
+   * **Suggestion Manager (`suggestConflictResolutions.ts`):** Runs *only when explicitly asked* by the family to propose logical resolution options.
+4. **Human-in-the-Loop (`executeApprovedAction.ts`):**
+   * Money decisions and vendor messages belong strictly to the family—nothing is executed without approval.
 
 ---
 
-## 2. Module-by-Module Breakdown
+## 2. `eve.dev` Project Structure
 
-| Module | Role | Uses LLM? | Key Tables |
-| :--- | :--- | :--- | :--- |
-| `channels.py` | Plug-in slot for WhatsApp / Telegram webhooks | No | — |
-| `intake.py` | Classifies `question` (fast path) vs. `update` | Yes (`qwen3:1.7b`) | — |
-| `legislature.py` | Priority + Info Manager; records claims, quotes, deadlines | Yes (`qwen3:1.7b` tools) | `claims`, `activity_ledger`, `vendor_quotes`, `vendors`, `deadlines` |
-| `obs.py` | 4 deterministic checkers (Payment, Headcount, Schedule, Deadline) | No (Pure SQL/Python) | `conflicts`, `payments`, `vendor_quotes`, `events`, `deadlines` |
-| `judiciary.py` | Evaluates open conflicts, decides `needs_hitl`, frames polite questions | Yes (`qwen3:1.7b` JSON) | `conflicts` |
-| `hitl.py` | Creates pending approval requests & records family decisions | No | `approvals` |
-| `executor.py` | Executes approved actions & logs to `activity_ledger` | No | `approvals`, `conflicts`, `activity_ledger` |
-| `speaker.py` | Generates *"Where do we stand?"* summary from DB snapshot | Yes (`qwen3:1.7b`) | `vendors`, `payments`, `conflicts`, `deadlines` |
-| `scheduler.py` | Proactive daily digest & hold-expiry trigger | Orchestrator | All via `Obs` $\rightarrow$ `Speaker` |
-| `observability.py` | `@trace_step` decorator logging JSON latency & status | No | — |
-| `evals.py` | Verifies deterministic conflict detection & idempotency | No | `claims`, `conflicts`, `payments` |
+| File | Role |
+| :--- | :--- |
+| `instructions.md` | System rules, 3-stage claim pipeline, routing, and HITL/tone guardrails |
+| `tools/recordClaimAndLedger.ts` | Claim validation, `idempotency_key` deduplication, and `activity_ledger` logging |
+| `tools/upsertVendorQuote.ts` | Stores revised vendor quotes and logs `QUOTE_REVISED` |
+| `tools/upsertEventAndCheckClash.ts` | Event-Based Conflict Manager (immediate timing-overlap detection) |
+| `tools/runObsCheckers.ts` | Deterministic SQL checkers for double payments and urgent deadlines |
+| `tools/suggestConflictResolutions.ts` | On-demand Suggestion Manager for open conflicts |
+| `tools/getStatusSnapshot.ts` | Fast-path *"Where do we stand?"* DB snapshot |
+| `tools/executeApprovedAction.ts` | Executes family-approved actions and logs to `activity_ledger` |
+| `schedules/daily-digest.md` | Morning digest cron (`0 8 * * *`) |
+| `schema.sql` & `seed.sql` | 12-table PostgreSQL schema (`JSONB` + `idempotency_key`) and Problem 40 seed data |
