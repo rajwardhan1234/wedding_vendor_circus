@@ -10,8 +10,9 @@ function makeIdempotencyKey(...parts: string[]): string {
 
 const VALID_ATTRS: Record<string, string[]> = {
   vendor: ["vendor_quote", "payment_amount", "payment_status", "booking_status", "deadline"],
-  event: ["guest_count", "event_date", "booking_status"],
+  event: ["guest_count", "event_date", "booking_status", "deadline"],
   family: ["guest_count", "payment_amount"],
+  accommodation: ["room_count", "hotel_name", "booking_status", "reservation_expiry", "payment_amount", "payment_status"],
 };
 
 function validateClaim(entityType: string, attribute: string, value: string, unit: string) {
@@ -26,6 +27,9 @@ function validateClaim(entityType: string, attribute: string, value: string, uni
   if (attribute === "guest_count" && !["pax", "person", "plates", "guests"].includes(unit)) {
     issues.push(`guest_count has unexpected unit '${unit}'`);
   }
+  if (attribute === "room_count" && !["rooms", "room", "count", "status"].includes(unit.toLowerCase())) {
+    issues.push(`room_count has unexpected unit '${unit}'`);
+  }
   if (!value || value.trim() === "" || value.toLowerCase() === "unknown") {
     issues.push("Missing value");
   }
@@ -38,8 +42,8 @@ export default {
   inputSchema: z.object({
     familyId: z.string(),
     vendorId: z.string().optional(),
-    entity: z.string().describe("Vendor or event name, e.g. 'Royal Catering' or 'Wedding'"),
-    entityType: z.enum(["vendor", "event", "family"]),
+    entity: z.string().describe("Vendor, event, or hotel name"),
+    entityType: z.enum(["vendor", "event", "family", "accommodation"]),
     attribute: z.enum([
       "vendor_quote",
       "payment_amount",
@@ -48,6 +52,9 @@ export default {
       "event_date",
       "booking_status",
       "deadline",
+      "room_count",
+      "hotel_name",
+      "reservation_expiry",
     ]),
     value: z.string(),
     unit: z.string().describe("e.g. '₹', 'pax', 'plates', 'date', 'status'"),

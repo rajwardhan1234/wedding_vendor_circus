@@ -4,3 +4,4 @@ __pycache__/
 .eve/
 .output/
 node_modules/
+auth_info_baileys/

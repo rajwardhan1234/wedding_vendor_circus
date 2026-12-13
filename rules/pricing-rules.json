@@ -1,0 +1,65 @@
+{
+  "contentType": "application/vnd.gorules.decision",
+  "nodes": [
+    {
+      "id": "input",
+      "type": "inputNode",
+      "name": "request",
+      "position": { "x": 100, "y": 200 }
+    },
+    {
+      "id": "catering_table",
+      "type": "decisionTableNode",
+      "name": "Catering Rate Rules",
+      "position": { "x": 380, "y": 200 },
+      "content": {
+        "passThrough": true,
+        "hitPolicy": "first",
+        "inputs": [
+          { "id": "in_guests", "name": "Guests", "field": "guests" },
+          { "id": "in_thresh", "name": "Threshold", "field": "threshold_pax" }
+        ],
+        "outputs": [
+          { "id": "out_rate", "name": "Applied Rate", "field": "appliedRate" }
+        ],
+        "rules": [
+          {
+            "_id": "r1",
+            "in_guests": "guests > threshold_pax",
+            "in_thresh": "> 0",
+            "out_rate": "extra_rate"
+          },
+          {
+            "_id": "r2",
+            "in_guests": "",
+            "in_thresh": "",
+            "out_rate": "base_rate"
+          }
+        ]
+      }
+    },
+    {
+      "id": "calc_expr",
+      "type": "expressionNode",
+      "name": "Total & Balance Math",
+      "position": { "x": 660, "y": 200 },
+      "content": {
+        "expressions": [
+          { "id": "e1", "key": "grossBill", "value": "guests * appliedRate + (overtimeHours * extraHourRate)" },
+          { "id": "e2", "key": "pendingBalance", "value": "max([0, (guests * appliedRate + (overtimeHours * extraHourRate)) - paidAmt])" }
+        ]
+      }
+    },
+    {
+      "id": "output",
+      "type": "outputNode",
+      "name": "response",
+      "position": { "x": 940, "y": 200 }
+    }
+  ],
+  "edges": [
+    { "id": "e_in_tbl", "sourceId": "input", "targetId": "catering_table", "type": "edge" },
+    { "id": "e_tbl_exp", "sourceId": "catering_table", "targetId": "calc_expr", "type": "edge" },
+    { "id": "e_exp_out", "sourceId": "calc_expr", "targetId": "output", "type": "edge" }
+  ]
+}

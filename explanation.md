@@ -6,7 +6,12 @@ This document explains the **design decisions, trade-offs, and `eve.dev` module 
 
 ## 1. Core Design Principles
 
-1. **3-Stage Claim Pipeline (`Contextual Extraction -> Claim Validation -> Claim & Evidence`):**
+1. **3-Model Mixture Pipeline (`bge-small-en-v1.5` + `qwen3:1.7b` + `gemma3:4b`):**
+   * **`qllama/bge-small-en-v1.5` (`semantic-layer.mjs`):** Resolves Hinglish synonyms (`pax`/`plates`/`ladies`/`aadmi` $\rightarrow$ `guest_count`, `₹`/UPI/advance $\rightarrow$ `payment_amount`) with a deterministic currency-vs-headcount guard.
+   * **`qwen3:1.7b`:** Handles **Router**, **Strict JSON Extraction**, and **Cross-Validation** (for payment/quote updates).
+   * **`gemma3:4b`:** Handles **The Speaker** (natural, WhatsApp-ready replies).
+   * All inter-model handoffs use **strict JSON**.
+2. **3-Stage Claim Pipeline (`Contextual Extraction -> Claim Validation -> Claim & Evidence`):**
    * Raw Hinglish WhatsApp messages are extracted into `entity`, `entityType`, `attribute`, `value`, `unit`, `source`, `claimTime`, and `condition`.
    * `recordClaimAndLedger.ts` deterministically validates entity-attribute compatibility and missing context, preserving valid claims as `unverified` and flagging incompatible ones as `ambiguous`—with `idempotency_key` deduplication.
 2. **Never Erase History (`Activity Ledger`):**

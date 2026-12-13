@@ -1,34 +1,34 @@
 # Problem 40: The Wedding Vendor Circus (`eve` Agent)
 
-An **`eve.dev`** (TypeScript + Markdown) agent backed by **PostgreSQL** and **Ollama (`qwen3:1.7b` / `qwen3:4b`)** that keeps an Indian family's wedding vendors, quotes, advances, and dates straight—so nothing is paid twice or forgotten.
+An **`eve.dev`** (TypeScript + Markdown) agent backed by **PostgreSQL** (lean 7-table schema), **Google Gemini (`gemini-3.5-flash-lite`)**, **Ollama (`qllama/bge-small-en-v1.5`)**, **GoRules Zen Engine**, and a **WhatsApp Group Bridge (`@whiskeysockets/baileys`)** that keeps an Indian family's wedding vendors, quotes, advances, and dates straight—so nothing is paid twice or forgotten.
 
 ## What It Does
-- **3-Stage Claim Pipeline (`tools/recordClaimAndLedger.ts`):** Contextual Extraction (`entity`, `attribute`, `value`, `unit`, `source`, `claimTime`, `condition`) $\rightarrow$ deterministic Claim Validation $\rightarrow$ `claims` + immutable `activity_ledger` with `idempotency_key` deduplication.
-- **Event-Based Conflict Manager (`tools/upsertEventAndCheckClash.ts`):** Automatically detects and surfaces overlapping event timings the moment an event is added or updated.
-- **Deterministic Risk Engine (`tools/runObsCheckers.ts`):** Pure-SQL checkers for double payments and expiring deadlines.
-- **On-Demand Suggestion Manager (`tools/suggestConflictResolutions.ts`):** Runs *only when asked* to propose practical resolution options for open conflicts.
-- **Human-in-the-Loop (`tools/executeApprovedAction.ts`):** Requires explicit family approval before confirming payments or sending vendor messages.
-- **Unified Status (`tools/getStatusSnapshot.ts`):** Answers *"Where do we stand?"* in seconds.
-- **Proactive Schedule (`schedules/daily-digest.md`):** Daily 8:00 AM digest of expiring holds and urgent clashes.
+- **WhatsApp Group Bridge (`whatsapp-bridge.mjs`):** Supports multiple parallel wedding threads (`/new <Wedding Name>`, `/activate <Wedding Name>`), live `"typing..."` indicator, and HITL `"yes"` confirmation before saving updates.
+- **Semantic + Structured Extraction (`semantic-layer.mjs` + `zod`):** Uses `qllama/bge-small-en-v1.5` embeddings, Indian number normalization (`25k`, `1.5 lakh`), `fuse.js` fuzzy vendor matching, `chrono-node` date parsing, and `zod` schema validation.
+- **Deterministic Pricing & Risk (`tools/evaluatePricingRules.ts`, `rules/pricing-rules.json`):** Uses **GoRules Zen Engine** for conditional per-plate thresholds, overtime, and pending balance math.
+- **Lean 7-Table PostgreSQL (`schema.sql`):** `families`, `events`, `vendors` (with `kind`, `quote_amount`, `paid_amt`, `unpaid_amt`, `payment_status`), `payments`, `deadlines`, `conflicts`, and `activity_ledger` (immutable audit history, queried only when history is asked).
+- **Event Conflict & Suggestion Tools (`tools/*.ts`):** `upsertEventAndCheckClash.ts` (auto timing-overlap detection), `runObsCheckers.ts`, `suggestConflictResolutions.ts` (on-demand), `getStatusSnapshot.ts`, and `executeApprovedAction.ts`.
 
 ## `eve` Features Used & Why
 - **Instructions (`instructions.md`):** Enforces the 3-stage claim pipeline, Hinglish tone, non-accusatory conflict framing, and HITL safety.
-- **Tools (`tools/*.ts`):** 7 focused TypeScript tools with `zod` schemas connected to PostgreSQL.
+- **Tools (`tools/*.ts`):** Focused TypeScript tools with `zod` schemas connected to PostgreSQL and GoRules Zen Engine.
 - **Schedules (`schedules/daily-digest.md`):** Automated morning digest & hold-expiry nudges.
 
 ## Environment Variables (Names Only)
 - `DATABASE_URL`
-- `OLLAMA_URL`
-- `OLLAMA_MODEL`
+- `GEMINI_API_KEY`
+- `GEMINI_MODEL`
+- `OLLAMA_EMBED_URL`
+- `EMBED_MODEL`
 
 ## How to Run
 1. Install dependencies: `npm install`
-2. Apply `schema.sql` and `seed.sql` to your PostgreSQL database.
-3. Verify `eve` discovery: `npx eve info`
-4. Start the `eve` dev server: `npm run dev`
+2. Apply `schema.sql` to your PostgreSQL database.
+3. Pull the embedding model: `ollama pull qllama/bge-small-en-v1.5`
+4. Start the WhatsApp Bridge: `node whatsapp-bridge.mjs` (scan QR, then send `/new <Wedding Name>` or `/activate <Wedding Name>` in your group).
 
 ## Example Conversations
 1. **Rajeev:** *"Where do we stand?"*
-   **Agent:** Calls `getStatusSnapshot` and summarizes confirmed vs. pending vendors, the ₹25,000 Gulmohar Decor double-payment alert, Shutterbug Studio's overdue sangeet reply, and Hotel Kesar Inn's expiring room hold.
-2. **Brother:** *"Maine Royal Decorators ko ₹15,000 UPI kar diye."* (followed by forwarding the same receipt)
-   **Agent:** Calls `recordClaimAndLedger`—stores the first claim as `unverified`, deduplicates the second via `idempotency_key`, and never marks the payment confirmed without proof.
+   **Agent:** Separates **Unconfirmed / Pending** items first and **Confirmed / Paid / Received** items second, flagging any double-payment alerts or expiring holds.
+2. **Brother:** *"Royal Decorators ko ₹50,000 advance diya"*
+   **Agent:** Asks `"Should I update *Royal Decorators* (payment_amount: *50000*)? Reply 'yes' to confirm."` $\rightarrow$ on `yes`, logs to `payments`, updates `vendors.paid_amt` & `unpaid_amt`, and appends to `activity_ledger`.
