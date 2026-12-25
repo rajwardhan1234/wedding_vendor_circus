@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>System Architecture Diagram</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273449;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --code-bg: #0c4a6e;
+      --code-border: #38bdf8;
+      --code-text: #e0f2fe;
+      --llm-bg: #4c1d95;
+      --llm-border: #a78bfa;
+      --llm-text: #ede9fe;
+      --mem-bg: #064e3b;
+      --mem-border: #34d399;
+      --mem-text: #d1fae5;
+      --human-bg: #78350f;
+      --human-border: #fbbf24;
+      --human-text: #fef3c7;
+      --edge: #64748b;
+      --edge-yes: #34d399;
+      --edge-no: #f87171;
+      --edge-update: #38bdf8;
+      --edge-query: #a78bfa;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 20px 48px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+      max-width: 900px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 24px;
+      padding: 12px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      border: 1.5px solid;
+    }
+
+    .swatch.code { background: var(--code-bg); border-color: var(--code-border); }
+    .swatch.llm { background: var(--llm-bg); border-color: var(--llm-border); }
+    .swatch.mem { background: var(--mem-bg); border-color: var(--mem-border); }
+    .swatch.human { background: var(--human-bg); border-color: var(--human-border); }
+
+    .canvas-wrap {
+      width: 100%;
+      max-width: 1080px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      overflow-x: auto;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-width: 820px;
+    }
+
+    .node-rect {
+      rx: 10;
+      ry: 10;
+      stroke-width: 1.75;
+    }
+
+    .node-io { fill: var(--surface-2); stroke: #94a3b8; }
+    .node-code { fill: var(--code-bg); stroke: var(--code-border); }
+    .node-llm { fill: var(--llm-bg); stroke: var(--llm-border); }
+    .node-mem { fill: var(--mem-bg); stroke: var(--mem-border); }
+    .node-human { fill: var(--human-bg); stroke: var(--human-border); }
+
+    .node-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      fill: var(--text);
+    }
+
+    .node-sub {
+      font-size: 11.5px;
+      fill: #cbd5e1;
+    }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .badge-code { fill: #7dd3fc; }
+    .badge-llm { fill: #c4b5fd; }
+    .badge-mem { fill: #6ee7b7; }
+    .badge-human { fill: #fcd34d; }
+
+    .edge {
+      fill: none;
+      stroke: var(--edge);
+      stroke-width: 2;
+    }
+
+    .edge-yes { stroke: var(--edge-yes); }
+    .edge-no { stroke: var(--edge-no); }
+    .edge-update { stroke: var(--edge-update); }
+    .edge-query { stroke: var(--edge-query); }
+    .edge-dashed { stroke-dasharray: 5 4; }
+
+    .edge-label-bg {
+      fill: var(--surface);
+      rx: 4;
+      ry: 4;
+    }
+
+    .edge-label {
+      font-size: 11px;
+      font-weight: 600;
+      fill: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Message Processing &amp; Decision Architecture</h1>
+    <p class="subtitle">Deterministic code guards &amp; transactions paired with bounded LLM classification and phrasing</p>
+  </header>
+
+  <div class="legend">
+    <div class="legend-item"><span class="swatch code"></span> Deterministic Code (Gate, Hand, FL, Eye)</div>
+    <div class="legend-item"><span class="swatch llm"></span> LLM (Brain, Mouth)</div>
+    <div class="legend-item"><span class="swatch mem"></span> State / Memory</div>
+    <div class="legend-item"><span class="swatch human"></span> Family Approval</div>
+  </div>
+
+  <div class="canvas-wrap">
+    <svg viewBox="0 0 1000 840" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+        </marker>
+        <marker id="arrow-yes" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+        </marker>
+        <marker id="arrow-no" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171" />
+        </marker>
+        <marker id="arrow-update" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+        </marker>
+        <marker id="arrow-query" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa" />
+        </marker>
+      </defs>
+
+      <!-- 1. Message -->
+      <rect class="node-rect node-io" x="390" y="20" width="220" height="48" />
+      <text class="node-title" x="500" y="49" text-anchor="middle">Incoming Message</text>
+
+      <!-- Edge: Message -> Memory -->
+      <path class="edge" d="M 500 68 L 500 102" marker-end="url(#arrow)" />
+
+      <!-- 2. Memory -->
+      <rect class="node-rect node-mem" x="300" y="106" width="400" height="64" />
+      <text class="badge badge-mem" x="316" y="126">Memory</text>
+      <text class="node-title" x="500" y="140" text-anchor="middle">Recent Turns + Pending Item</text>
+      <text class="node-sub" x="500" y="158" text-anchor="middle">(pending approval or question)</text>
+
+      <!-- Edge: Memory -> Gate -->
+      <path class="edge" d="M 500 170 L 500 206" marker-end="url(#arrow)" />
+
+      <!-- 3. Gate -->
+      <rect class="node-rect node-code" x="285" y="210" width="430" height="64" />
+      <text class="badge badge-code" x="301" y="230">Code</text>
+      <text class="node-title" x="500" y="244" text-anchor="middle">Gate</text>
+      <text class="node-sub" x="500" y="262" text-anchor="middle">Is it a yes/no or an answer to a pending item?</text>
+
+      <!-- Edge: Gate -> Resolve & Stop (YES) -->
+      <path class="edge edge-yes" d="M 715 242 L 790 242" marker-end="url(#arrow-yes)" />
+      <rect class="edge-label-bg" x="734" y="220" width="34" height="18" />
+      <text class="edge-label" x="751" y="233" text-anchor="middle" fill="#34d399">yes</text>
+
+      <!-- Resolve it, stop -->
+      <rect class="node-rect node-io" x="795" y="214" width="175" height="56" />
+      <text class="node-title" x="882" y="239" text-anchor="middle">Resolve &amp; Stop</text>
+      <text class="node-sub" x="882" y="256" text-anchor="middle">Update pending item</text>
+
+      <!-- Edge: Gate -> Brain (NO) -->
+      <path class="edge edge-no" d="M 500 274 L 500 318" marker-end="url(#arrow-no)" />
+      <rect class="edge-label-bg" x="510" y="286" width="28" height="18" />
+      <text class="edge-label" x="524" y="299" text-anchor="middle" fill="#f87171">no</text>
+
+      <!-- 4. Brain -->
+      <rect class="node-rect node-llm" x="285" y="322" width="430" height="64" />
+      <text class="badge badge-llm" x="301" y="342">LLM</text>
+      <text class="node-title" x="500" y="356" text-anchor="middle">Brain</text>
+      <text class="node-sub" x="500" y="374" text-anchor="middle">Classify + extract → one command with typed args</text>
+
+      <!-- Branching from Brain -->
+      <!-- UPDATE branch (left) -->
+      <path class="edge edge-update" d="M 410 386 L 410 415 L 250 415 L 250 446" marker-end="url(#arrow-update)" />
+      <rect class="edge-label-bg" x="295" y="405" width="66" height="20" />
+      <text class="edge-label" x="328" y="419" text-anchor="middle" fill="#38bdf8">UPDATE</text>
+
+      <!-- QUERY branch (right) -->
+      <path class="edge edge-query" d="M 590 386 L 590 415 L 750 415 L 750 446" marker-end="url(#arrow-query)" />
+      <rect class="edge-label-bg" x="642" y="405" width="58" height="20" />
+      <text class="edge-label" x="671" y="419" text-anchor="middle" fill="#a78bfa">QUERY</text>
+
+      <!-- ================= LEFT BRANCH: UPDATE ================= -->
+
+      <!-- Hand (proposal) -->
+      <rect class="node-rect node-code" x="60" y="450" width="380" height="64" />
+      <text class="badge badge-code" x="76" y="470">Code</text>
+      <text class="node-title" x="250" y="484" text-anchor="middle">Hand</text>
+      <text class="node-sub" x="250" y="502" text-anchor="middle">Find record → validate → build proposal</text>
+
+      <path class="edge edge-update" d="M 250 514 L 250 546" marker-end="url(#arrow-update)" />
+
+      <!-- FL (proposal checks) -->
+      <rect class="node-rect node-code" x="60" y="550" width="380" height="64" />
+      <text class="badge badge-code" x="76" y="570">Code</text>
+      <text class="node-title" x="250" y="584" text-anchor="middle">FL (Financial / Logic Checks)</text>
+      <text class="node-sub" x="250" y="602" text-anchor="middle">Duplicate / clash / budget checks on proposal</text>
+
+      <path class="edge edge-update" d="M 250 614 L 250 646" marker-end="url(#arrow-update)" />
+
+      <!-- Ask family -->
+      <rect class="node-rect node-human" x="60" y="650" width="380" height="64" />
+      <text class="badge badge-human" x="76" y="670">Approval</text>
+      <text class="node-title" x="250" y="684" text-anchor="middle">Ask Family</text>
+      <text class="node-sub" x="250" y="702" text-anchor="middle">Proposal + FL findings → yes / no (saved in Memory)</text>
+
+      <!-- Dashed feedback to Memory -->
+      <path class="edge edge-dashed" d="M 60 682 L 26 682 L 26 138 L 296 138" marker-end="url(#arrow)" />
+      <rect class="edge-label-bg" x="6" y="395" width="44" height="32" />
+      <text class="edge-label" x="28" y="409" text-anchor="middle" fill="#6ee7b7">saved</text>
+      <text class="edge-label" x="28" y="423" text-anchor="middle" fill="#6ee7b7">state</text>
+
+      <path class="edge edge-yes" d="M 250 714 L 250 750" marker-end="url(#arrow-yes)" />
+      <rect class="edge-label-bg" x="260" y="722" width="34" height="18" />
+      <text class="edge-label" x="277" y="735" text-anchor="middle" fill="#34d399">yes</text>
+
+      <!-- Hand commits -->
+      <rect class="node-rect node-code" x="60" y="754" width="380" height="64" />
+      <text class="badge badge-code" x="76" y="774">Code</text>
+      <text class="node-title" x="250" y="788" text-anchor="middle">Hand Commits</text>
+      <text class="node-sub" x="250" y="806" text-anchor="middle">Commit in one transaction + Ledger row</text>
+
+      <!-- ================= RIGHT BRANCH: QUERY ================= -->
+
+      <!-- Eye -->
+      <rect class="node-rect node-code" x="560" y="450" width="380" height="64" />
+      <text class="badge badge-code" x="576" y="470">Code</text>
+      <text class="node-title" x="750" y="484" text-anchor="middle">Eye</text>
+      <text class="node-sub" x="750" y="502" text-anchor="middle">Named query → numbers</text>
+
+      <path class="edge edge-query" d="M 750 514 L 750 546" marker-end="url(#arrow-query)" />
+
+      <!-- FL (conflicts) -->
+      <rect class="node-rect node-code" x="560" y="550" width="380" height="64" />
+      <text class="badge badge-code" x="576" y="570">Code</text>
+      <text class="node-title" x="750" y="584" text-anchor="middle">FL</text>
+      <text class="node-sub" x="750" y="602" text-anchor="middle">Conflicts relevant to this answer</text>
+
+      <path class="edge edge-query" d="M 750 614 L 750 646" marker-end="url(#arrow-query)" />
+
+      <!-- Mouth -->
+      <rect class="node-rect node-llm" x="560" y="650" width="380" height="64" />
+      <text class="badge badge-llm" x="576" y="670">LLM</text>
+      <text class="node-title" x="750" y="684" text-anchor="middle">Mouth</text>
+      <text class="node-sub" x="750" y="702" text-anchor="middle">Phrase the result, no new numbers</text>
+    </svg>
+  </div>
+</body>
+</html>
