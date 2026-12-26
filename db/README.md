@@ -9,7 +9,7 @@ Plain PostgreSQL (Neon) schema for the wedding-management chat assistant.
 - `messages` — Append-only log of every user and bot chat message.
 - `chat_state` — Bot memory per chat thread (acting member and at most one pending approval or question).
 - `events` — Wedding events (Haldi, Sangeet, Wedding, etc.) with dates, times, venue, and guest range.
-- `vendors` — Wedding vendors with quotes, guest capacity, budget, and booking status.
+- `vendors` — Wedding vendors with quotes, guest capacity, budget, booking status, and `curfew_time`.
 - `event_vendors` — Junction table mapping which vendor serves which event.
 - `payments` — Individual reported payments to vendors, enforced to belong to the same wedding.
 - `ledger` — Append-only audit trail of approved changes.

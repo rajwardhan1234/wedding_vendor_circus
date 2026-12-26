@@ -152,6 +152,7 @@ CREATE TABLE vendors (
     budget          NUMERIC(12,2) NULL,
     booking_status  TEXT NOT NULL DEFAULT 'inquiry' CHECK (booking_status IN ('inquiry', 'held', 'booked', 'cancelled')),
     hold_expires_at TIMESTAMPTZ NULL,
+    curfew_time     TIME NULL,
     notes           TEXT NULL,
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -173,6 +174,7 @@ COMMENT ON COLUMN vendors.guest_cap IS 'Maximum guests this vendor can serve.';
 COMMENT ON COLUMN vendors.budget IS 'Family budget for this vendor in INR.';
 COMMENT ON COLUMN vendors.booking_status IS 'Booking status: inquiry, held, booked, or cancelled.';
 COMMENT ON COLUMN vendors.hold_expires_at IS 'Expiration timestamp if vendor is held.';
+COMMENT ON COLUMN vendors.curfew_time IS 'Optional venue/vendor curfew time (e.g. 22:00).';
 COMMENT ON COLUMN vendors.notes IS 'Free-text notes about the vendor.';
 COMMENT ON COLUMN vendors.updated_at IS 'Timestamp when the vendor was last updated.';
 COMMENT ON COLUMN vendors.created_at IS 'Timestamp when the vendor was created.';

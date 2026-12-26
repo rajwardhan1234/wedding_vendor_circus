@@ -1,0 +1,208 @@
+[
+  {
+    "id": "convo_1_basic_registration",
+    "complexity": "1 - Basic registration, approvals, and schedule query",
+    "turns": [
+      {
+        "sender": "Rajeev",
+        "text": "Hello, we are organizing my son's wedding in Jaipur on 15 February 2027 at Royal Palace Garden. Expecting 400-450 guests."
+      },
+      {
+        "sender": "Rajeev",
+        "text": "yes"
+      },
+      {
+        "sender": "Rajeev",
+        "text": "Haldi on 13 Feb 2027, 10 AM to 1 PM at our farmhouse, around 100 guests."
+      },
+      {
+        "sender": "Rajeev",
+        "text": "haan"
+      },
+      {
+        "sender": "Rajeev",
+        "text": "Pandit ji quoted 15,000 for the Wedding."
+      },
+      {
+        "sender": "Rajeev",
+        "text": "yes please"
+      },
+      {
+        "sender": "Anju",
+        "text": "Show me the event schedule."
+      }
+    ]
+  },
+  {
+    "id": "convo_2_non_approver_and_date_diff",
+    "complexity": "2 - Non-approver blocked, date diff warning, and balance query",
+    "turns": [
+      {
+        "sender": "Rajeev",
+        "text": "Royal Decorators quoted 1,50,000 total for decoration."
+      },
+      {
+        "sender": "Rajeev",
+        "text": "ok"
+      },
+      {
+        "sender": "Anju",
+        "text": "I paid 25,000 to Royal Decorators via UPI ref UTR101 yesterday."
+      },
+      {
+        "sender": "Anju",
+        "text": "yes"
+      },
+      {
+        "sender": "Rajeev",
+        "text": "yes"
+      },
+      {
+        "sender": "Rajeev",
+        "text": "Actually, move the Wedding date to 20 Feb 2027."
+      },
+      {
+        "sender": "Rajeev",
+        "text": "kar do"
+      },
+      {
+        "sender": "Anju",
+        "text": "How much is remaining for Royal Decorators?"
+      }
+    ]
+  },
+  {
+    "id": "convo_3_curfew_capacity_and_duplicate_payment",
+    "complexity": "3 - Curfew conflict, guest capacity shortfall, verbal quote, and +-7 day duplicate payment",
+    "turns": [
+      {
+        "sender": "Rajeev",
+        "text": "Sangeet on 14 Feb 2027 from 7 PM to midnight at Royal Palace Garden, 400 guests. Reception on 16 Feb 2027 from 7 PM to 11 PM at Royal Palace Garden, 450 guests."
+      },
+      {
+        "sender": "Rajeev",
+        "text": "yes"
+      },
+      {
+        "sender": "Rajeev",
+        "text": "DJ Beats quoted 40,000 for 6 hours of Sangeet, 6,000 per extra hour. Venue allows loud music only until 10 PM."
+      },
+      {
+        "sender": "Rajeev",
+        "text": "go ahead"
+      },
+      {
+        "sender": "Rajeev",
+        "text": "Royal Caterers quoted 950 per plate with a guest cap of 400 for Sangeet and Reception."
+      },
+      {
+        "sender": "Rajeev",
+        "text": "yes"
+      },
+      {
+        "sender": "Rajeev",
+        "text": "Royal Tent House verbally quoted 75,000, no written quote yet."
+      },
+      {
+        "sender": "Rajeev",
+        "text": "sure"
+      },
+      {
+        "sender": "Rajeev",
+        "text": "I transferred 50,000 to Royal Decorators on 1 Feb 2027."
+      },
+      {
+        "sender": "Rajeev",
+        "text": "yes"
+      },
+      {
+        "sender": "Anju",
+        "text": "I also see a 50,000 transfer to Royal Decorators on 2 Feb 2027."
+      },
+      {
+        "sender": "Rajeev",
+        "text": "no"
+      }
+    ]
+  },
+  {
+    "id": "convo_4_bad_inputs_and_gate_recovery",
+    "complexity": "4 - Bad dates, unknown payer/vendor NeedsInput, dropped question, and pick_option reprompt",
+    "turns": [
+      {
+        "sender": "Rajeev",
+        "text": "Add Mehendi on next friday from 11 AM to 4 PM at Royal Palace Garden, 150 guests."
+      },
+      {
+        "sender": "Rajeev",
+        "text": "14 Feb 2027"
+      },
+      {
+        "sender": "Rajeev",
+        "text": "yes"
+      },
+      {
+        "sender": "Anju",
+        "text": "Chacha paid 20,000 to Sharmaji Caterers yesterday."
+      },
+      {
+        "sender": "Anju",
+        "text": "What is our wedding summary?"
+      },
+      {
+        "sender": "Rajeev",
+        "text": "Rajeev paid 20,000 to Unknown Decor."
+      },
+      {
+        "sender": "Rajeev",
+        "text": "Royal Decorators"
+      },
+      {
+        "sender": "Rajeev",
+        "text": "theek hai"
+      }
+    ]
+  },
+  {
+    "id": "convo_5_full_multi_actor_chaos",
+    "complexity": "5 - Multi-command extraction, protected pending approval, partial yes, merge_events, and confirm_payment",
+    "turns": [
+      {
+        "sender": "Rajeev",
+        "text": "Click Photography quoted 85,000 for Wedding and Reception coverage, confirmation needed within two days. Also I paid them 15,000 advance in cash."
+      },
+      {
+        "sender": "Anju",
+        "text": "Add Florist for 35,000."
+      },
+      {
+        "sender": "Rajeev",
+        "text": "yes but change the Click Photography note to confirmed for Wedding"
+      },
+      {
+        "sender": "Rajeev",
+        "text": "yes"
+      },
+      {
+        "sender": "Rajeev",
+        "text": "Merge Ceremony into Wedding."
+      },
+      {
+        "sender": "Rajeev",
+        "text": "yes"
+      },
+      {
+        "sender": "Rajeev",
+        "text": "Confirm the 50,000 payment to Royal Decorators with UPI ref UTR789."
+      },
+      {
+        "sender": "Rajeev",
+        "text": "haan"
+      },
+      {
+        "sender": "Anju",
+        "text": "Give me the full wedding summary and payment history for Royal Decorators."
+      }
+    ]
+  }
+]

@@ -63,6 +63,43 @@ class TestBrain(unittest.TestCase):
         self.assertEqual(cmd.command, "vendor_balance")
         self.assertEqual(cmd.args["vendor_name"], "Gulmohar Decor")
 
+    def test_context_is_appended_to_system_prompt(self):
+        fake_response = {
+            "choices": [{"message": {"content": '{"commands":[{"route":"CHAT","command":"small_talk","args":{"intent":"greeting"}}]}'}}]
+        }
+        mock_resp = io.BytesIO(json.dumps(fake_response).encode("utf-8"))
+        mock_resp.__enter__ = lambda s: s
+        mock_resp.__exit__ = lambda s, *a: None
+        brain = Brain(api_url="https://example.com/v1/chat/completions", api_key="test-key")
+
+        with patch("urllib.request.urlopen", return_value=mock_resp) as mock_open:
+            brain.classify_and_extract_many(
+                "hi",
+                context={"sender_name": "Anju", "events": ["Haldi"], "vendors": ["Royal Decorators"], "members": ["Anju", "Rajeev"]},
+            )
+        sent_payload = json.loads(mock_open.call_args[0][0].data.decode("utf-8"))
+        sys_msg = sent_payload["messages"][0]["content"]
+        self.assertIn("SENDER: Anju.", sys_msg)
+        self.assertIn("KNOWN EVENTS: Haldi.", sys_msg)
+        self.assertIn("KNOWN VENDORS: Royal Decorators.", sys_msg)
+        self.assertIn("KNOWN MEMBERS: Anju, Rajeev.", sys_msg)
+
+    def test_retries_on_transient_timeout(self):
+        fake_response = {
+            "choices": [{"message": {"content": '{"commands":[{"route":"CHAT","command":"small_talk","args":{"intent":"greeting"}}]}'}}]
+        }
+        mock_resp = io.BytesIO(json.dumps(fake_response).encode("utf-8"))
+        mock_resp.__enter__ = lambda s: s
+        mock_resp.__exit__ = lambda s, *a: None
+        brain = Brain(api_url="https://example.com/v1/chat/completions", api_key="test-key")
+
+        with patch("time.sleep"), patch(
+            "urllib.request.urlopen", side_effect=[TimeoutError("timeout"), mock_resp]
+        ) as mock_open:
+            cmd = brain.classify_and_extract("hi")
+        self.assertEqual(mock_open.call_count, 2)
+        self.assertEqual(cmd.route, "CHAT")
+
 
 if __name__ == "__main__":
     unittest.main()

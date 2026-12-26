@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
-import os
+import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
+from src.db import get_env_var
 
 BRAIN_SYSTEM_PROMPT = """You are Brain, the command classifier and argument extractor for a wedding-management assistant.
 Your ONLY job is to read the user's message (and recent chat turns for context) and output ONE JSON object representing a single command with typed arguments.
@@ -39,10 +41,12 @@ ALLOWED "UPDATE" COMMANDS:
 - "update_wedding": { "name": str|null, "wedding_date": str|null, "venue": str|null, "city": str|null }
 - "create_event": { "name": str, "event_date": str|null, "start_time": str|null, "end_time": str|null, "venue": str|null, "guests_min": int|null, "guests_max": int|null, "status": "planned"|"confirmed"|"cancelled"|null }
 - "update_event": { "name": str, "event_date": str|null, "start_time": str|null, "end_time": str|null, "venue": str|null, "guests_min": int|null, "guests_max": int|null, "status": "planned"|"confirmed"|"cancelled"|null }
+- "merge_events": { "keep_name": str, "remove_name": str }
 - "create_vendor": { "name": str, "category": str|null, "quote_amount": number|null, "quote_type": "per_plate"|"total"|"per_hour"|null, "is_written": bool|null, "guest_cap": int|null, "budget": number|null, "booking_status": "inquiry"|"held"|"booked"|"cancelled"|null, "hold_expires_at": str|null, "events": [str]|null, "curfew_time": str|null, "notes": str|null }
 - "update_vendor": { "name": str, "category": str|null, "quote_amount": number|null, "quote_type": "per_plate"|"total"|"per_hour"|null, "is_written": bool|null, "guest_cap": int|null, "budget": number|null, "booking_status": "inquiry"|"held"|"booked"|"cancelled"|null, "hold_expires_at": str|null, "events": [str]|null, "curfew_time": str|null, "notes": str|null }
 - "link_event_vendor": { "event_name": str, "vendor_name": str }
-- "record_payment": { "vendor_name": str, "amount": number, "status": "confirmed"|"unverified"|null, "method": "UPI"|"cash"|"bank"|null, "reference": str|null, "paid_on": str|null }
+- "record_payment": { "vendor_name": str, "amount": number, "paid_by_name": str|null, "method": "UPI"|"cash"|"bank"|null, "reference": str|null, "paid_on": str|null }
+- "confirm_payment": { "vendor_name": str, "amount": number|null, "payment_id": str|null, "reference": str|null }
 - "flag_for_fl": { "reason": str, "raw_content": str }  (Use when wedding details are unclear, conflicting, or need investigation—never treat as small_talk.)
 
 ALLOWED "QUERY" COMMANDS:
@@ -61,10 +65,12 @@ ALLOWED_COMMANDS: dict[str, set[str]] = {
         "update_wedding",
         "create_event",
         "update_event",
+        "merge_events",
         "create_vendor",
         "update_vendor",
         "link_event_vendor",
         "record_payment",
+        "confirm_payment",
         "flag_for_fl",
     },
     "QUERY": {
@@ -145,20 +151,34 @@ class Brain:
         api_key: str | None = None,
         model: str | None = None,
     ):
-        self.api_url = api_url or os.environ.get(
-            "BRAIN_API_URL", "https://openrouter.ai/api/v1/chat/completions"
+        self.api_url = api_url or get_env_var(
+            "BRAIN_API_URL", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
         )
-        self.api_key = api_key or os.environ.get("BRAIN_API_KEY", "")
-        self.model = model or os.environ.get("BRAIN_MODEL", "google/gemma-4-31b-it")
+        self.api_key = api_key if api_key is not None else (get_env_var("BRAIN_API_KEY", "") or "")
+        self.model = model or get_env_var("BRAIN_MODEL", "gemini-3.5-flash-lite")
 
     def classify_and_extract_many(
-        self, message_text: str, recent_turns: list[dict[str, Any]] | None = None
+        self,
+        message_text: str,
+        recent_turns: list[dict[str, Any]] | None = None,
+        context: dict[str, Any] | None = None,
     ) -> list[BrainCommand]:
         """Send message + recent turns to the Brain API and return a list of BrainCommands."""
         if not self.api_key:
             raise RuntimeError("BRAIN_API_KEY is not set")
 
         system_prompt = f"{BRAIN_SYSTEM_PROMPT}\nTODAY'S DATE: {date.today().isoformat()}"
+        if context:
+            sender_name = context.get("sender_name") or "Unknown"
+            events = ", ".join(context.get("events") or []) or "none"
+            vendors = ", ".join(context.get("vendors") or []) or "none"
+            members = ", ".join(context.get("members") or []) or "none"
+            system_prompt += (
+                f"\nSENDER: {sender_name}. KNOWN EVENTS: {events}. "
+                f"KNOWN VENDORS: {vendors}. KNOWN MEMBERS: {members}.\n"
+                "Use these exact spellings when the message refers to something that exists.\n"
+                "Unless another member is named, the sender is the person who paid."
+            )
         messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
         for turn in recent_turns or []:
             role = "assistant" if turn.get("role") == "bot" else "user"
@@ -183,14 +203,30 @@ class Brain:
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
+        last_exc: Exception | None = None
+        for attempt in range(3):
+            try:
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    body = json.loads(resp.read().decode("utf-8"))
+                raw_content = body["choices"][0]["message"]["content"]
+                return parse_brain_commands(raw_content)
+            except urllib.error.HTTPError as exc:
+                last_exc = exc
+                if exc.code not in (429, 503) or attempt == 2:
+                    raise
+            except (TimeoutError, urllib.error.URLError) as exc:
+                last_exc = exc
+                if attempt == 2:
+                    raise
+            time.sleep(1.5 * (attempt + 1))
 
-        raw_content = body["choices"][0]["message"]["content"]
-        return parse_brain_commands(raw_content)
+        raise last_exc  # pragma: no cover
 
     def classify_and_extract(
-        self, message_text: str, recent_turns: list[dict[str, Any]] | None = None
+        self,
+        message_text: str,
+        recent_turns: list[dict[str, Any]] | None = None,
+        context: dict[str, Any] | None = None,
     ) -> BrainCommand:
         """Send message + recent turns to the Brain API and return the primary BrainCommand."""
-        return self.classify_and_extract_many(message_text, recent_turns)[0]
+        return self.classify_and_extract_many(message_text, recent_turns, context=context)[0]

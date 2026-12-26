@@ -179,7 +179,7 @@
 <body>
   <header>
     <h1>Message Processing &amp; Decision Architecture</h1>
-    <p class="subtitle">Deterministic code guards &amp; transactions paired with bounded LLM classification and phrasing</p>
+    <p class="subtitle">Orchestrated by <code>src/pipeline.py</code> (<code>handle_message</code>): deterministic code guards, diffs &amp; transactions paired with bounded LLM extraction and phrasing</p>
   </header>
 
   <div class="legend">
@@ -227,9 +227,9 @@
 
       <!-- 3. Gate -->
       <rect class="node-rect node-code" x="285" y="210" width="430" height="64" />
-      <text class="badge badge-code" x="301" y="230">Code</text>
+      <text class="badge badge-code" x="301" y="230">Code · Normalized Phrases &amp; Digits</text>
       <text class="node-title" x="500" y="244" text-anchor="middle">Gate</text>
-      <text class="node-sub" x="500" y="262" text-anchor="middle">Is it a yes/no or an answer to a pending item?</text>
+      <text class="node-sub" x="500" y="262" text-anchor="middle">Approval (yes/haan/no), pick_option (1/2/digits), or nothing_pending?</text>
 
       <!-- Edge: Gate -> Resolve & Stop (YES) -->
       <path class="edge edge-yes" d="M 715 242 L 790 242" marker-end="url(#arrow-yes)" />
@@ -239,7 +239,7 @@
       <!-- Resolve it, stop -->
       <rect class="node-rect node-io" x="795" y="214" width="175" height="56" />
       <text class="node-title" x="882" y="239" text-anchor="middle">Resolve &amp; Stop</text>
-      <text class="node-sub" x="882" y="256" text-anchor="middle">Update pending item</text>
+      <text class="node-sub" x="882" y="256" text-anchor="middle">Commit / reprompt / clear</text>
 
       <!-- Edge: Gate -> Brain (NO) -->
       <path class="edge edge-no" d="M 500 274 L 500 318" marker-end="url(#arrow-no)" />
@@ -248,9 +248,9 @@
 
       <!-- 4. Brain -->
       <rect class="node-rect node-llm" x="285" y="322" width="430" height="64" />
-      <text class="badge badge-llm" x="301" y="342">LLM</text>
+      <text class="badge badge-llm" x="301" y="342">LLM · Gemini 3.5 Flash Lite</text>
       <text class="node-title" x="500" y="356" text-anchor="middle">Brain</text>
-      <text class="node-sub" x="500" y="374" text-anchor="middle">Classify + extract → one command with typed args</text>
+      <text class="node-sub" x="500" y="374" text-anchor="middle">Classify + extract → commands: [...] (UPDATE / QUERY / CHAT)</text>
 
       <!-- Branching from Brain -->
       <!-- UPDATE branch (left) -->
@@ -263,29 +263,34 @@
       <rect class="edge-label-bg" x="642" y="405" width="58" height="20" />
       <text class="edge-label" x="671" y="419" text-anchor="middle" fill="#a78bfa">QUERY</text>
 
+      <!-- CHAT branch (right-most to Mouth) -->
+      <path class="edge edge-dashed" d="M 715 354 L 975 354 L 975 682 L 944 682" marker-end="url(#arrow)" />
+      <rect class="edge-label-bg" x="815" y="343" width="125" height="20" />
+      <text class="edge-label" x="877" y="357" text-anchor="middle" fill="#c4b5fd">CHAT (small_talk)</text>
+
       <!-- ================= LEFT BRANCH: UPDATE ================= -->
 
       <!-- Hand (proposal) -->
       <rect class="node-rect node-code" x="60" y="450" width="380" height="64" />
-      <text class="badge badge-code" x="76" y="470">Code</text>
+      <text class="badge badge-code" x="76" y="470">Code · Upsert, Diffs &amp; Payer</text>
       <text class="node-title" x="250" y="484" text-anchor="middle">Hand</text>
-      <text class="node-sub" x="250" y="502" text-anchor="middle">Find record → validate → build proposal</text>
+      <text class="node-sub" x="250" y="502" text-anchor="middle">Resolve payer/links, compute changes diff (or NeedsInput)</text>
 
       <path class="edge edge-update" d="M 250 514 L 250 546" marker-end="url(#arrow-update)" />
 
       <!-- FL (proposal checks) -->
       <rect class="node-rect node-code" x="60" y="550" width="380" height="64" />
       <text class="badge badge-code" x="76" y="570">Code</text>
-      <text class="node-title" x="250" y="584" text-anchor="middle">FL (Financial / Logic Checks)</text>
-      <text class="node-sub" x="250" y="602" text-anchor="middle">Duplicate / clash / budget checks on proposal</text>
+      <text class="node-title" x="250" y="584" text-anchor="middle">FL (Frontal Lobe Checks)</text>
+      <text class="node-sub" x="250" y="602" text-anchor="middle">changed_value / duplicate / linked clash &amp; cap / curfew / budget</text>
 
       <path class="edge edge-update" d="M 250 614 L 250 646" marker-end="url(#arrow-update)" />
 
       <!-- Ask family -->
       <rect class="node-rect node-human" x="60" y="650" width="380" height="64" />
-      <text class="badge badge-human" x="76" y="670">Approval</text>
+      <text class="badge badge-human" x="76" y="670">Approval · Code Template</text>
       <text class="node-title" x="250" y="684" text-anchor="middle">Ask Family</text>
-      <text class="node-sub" x="250" y="702" text-anchor="middle">Proposal + FL findings → yes / no (saved in Memory)</text>
+      <text class="node-sub" x="250" y="702" text-anchor="middle">Diff + FL findings → "Reply yes or no." (saved in Memory)</text>
 
       <!-- Dashed feedback to Memory -->
       <path class="edge edge-dashed" d="M 60 682 L 26 682 L 26 138 L 296 138" marker-end="url(#arrow)" />
@@ -301,7 +306,7 @@
       <rect class="node-rect node-code" x="60" y="754" width="380" height="64" />
       <text class="badge badge-code" x="76" y="774">Code</text>
       <text class="node-title" x="250" y="788" text-anchor="middle">Hand Commits</text>
-      <text class="node-sub" x="250" y="806" text-anchor="middle">Commit in one transaction + Ledger row</text>
+      <text class="node-sub" x="250" y="806" text-anchor="middle">1 transaction + Ledger diff (paid_by ≠ approved_by, merge_events)</text>
 
       <!-- ================= RIGHT BRANCH: QUERY ================= -->
 
@@ -309,23 +314,23 @@
       <rect class="node-rect node-code" x="560" y="450" width="380" height="64" />
       <text class="badge badge-code" x="576" y="470">Code</text>
       <text class="node-title" x="750" y="484" text-anchor="middle">Eye</text>
-      <text class="node-sub" x="750" y="502" text-anchor="middle">Named query → numbers</text>
+      <text class="node-sub" x="750" y="502" text-anchor="middle">Named queries → exact numbers from Neon</text>
 
       <path class="edge edge-query" d="M 750 514 L 750 546" marker-end="url(#arrow-query)" />
 
       <!-- FL (conflicts) -->
       <rect class="node-rect node-code" x="560" y="550" width="380" height="64" />
       <text class="badge badge-code" x="576" y="570">Code</text>
-      <text class="node-title" x="750" y="584" text-anchor="middle">FL</text>
-      <text class="node-sub" x="750" y="602" text-anchor="middle">Conflicts relevant to this answer</text>
+      <text class="node-title" x="750" y="584" text-anchor="middle">FL (Query Conflicts)</text>
+      <text class="node-sub" x="750" y="602" text-anchor="middle">Unverified / overpaid / capacity / clash / verbal / hold</text>
 
       <path class="edge edge-query" d="M 750 614 L 750 646" marker-end="url(#arrow-query)" />
 
       <!-- Mouth -->
       <rect class="node-rect node-llm" x="560" y="650" width="380" height="64" />
-      <text class="badge badge-llm" x="576" y="670">LLM</text>
+      <text class="badge badge-llm" x="576" y="670">LLM · gpt-oss-20b (Groq)</text>
       <text class="node-title" x="750" y="684" text-anchor="middle">Mouth</text>
-      <text class="node-sub" x="750" y="702" text-anchor="middle">Phrase the result, no new numbers</text>
+      <text class="node-sub" x="750" y="702" text-anchor="middle">Phrase the result &amp; conflicts, no new numbers</text>
     </svg>
   </div>
 </body>

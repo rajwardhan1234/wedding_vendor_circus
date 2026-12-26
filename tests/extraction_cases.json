@@ -1,0 +1,77 @@
+[
+  {
+    "text": "Haldi on 13 Feb 2027, 10am to 1pm at the farmhouse, around 100 guests",
+    "expect": [
+      {
+        "command": "create_event",
+        "args": {
+          "name": "Haldi",
+          "event_date": "2027-02-13",
+          "start_time": "10:00",
+          "end_time": "13:00",
+          "venue": "Farmhouse",
+          "guests_min": 100,
+          "guests_max": 100
+        }
+      }
+    ]
+  },
+  {
+    "text": "Sangeet on 14 Feb 2027, 7pm to midnight at Royal Palace Garden, 400 guests",
+    "expect": [
+      {
+        "command": "create_event",
+        "args": {
+          "name": "Sangeet",
+          "event_date": "2027-02-14",
+          "start_time": "19:00",
+          "end_time": "00:00",
+          "venue": "Royal Palace Garden",
+          "guests_min": 400,
+          "guests_max": 400
+        }
+      }
+    ]
+  },
+  {
+    "text": "DJ Beats quoted 40000 for 6 hours of Sangeet, venue allows music only until 10 PM",
+    "expect": [
+      {
+        "command": "create_vendor",
+        "args": {
+          "name": "DJ Beats",
+          "quote_amount": 40000,
+          "quote_type": "total",
+          "events": ["Sangeet"],
+          "curfew_time": "22:00"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Anju paid 25000 to Royal Decorators by UPI ref UTR123",
+    "expect": [
+      {
+        "command": "record_payment",
+        "args": {
+          "vendor_name": "Royal Decorators",
+          "amount": 25000,
+          "paid_by_name": "Anju",
+          "method": "UPI",
+          "reference": "UTR123"
+        }
+      }
+    ]
+  },
+  {
+    "text": "How much is left to pay Royal Decorators?",
+    "expect": [
+      {
+        "command": "vendor_balance",
+        "args": {
+          "vendor_name": "Royal Decorators"
+        }
+      }
+    ]
+  }
+]
